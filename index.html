@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ghép khung ảnh – 10 năm Bảo Việt Nhân Thọ</title>
+<style>
+:root{--bg:#f2f6fc;--card:#fff;--tx:#12263f;--mu:#5b6b80;--pri:#0b4da2;--acc:#f7941d;--bd:#d6e0ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1726;--card:#16233a;--tx:#e8eef8;--mu:#9fb0c8;--pri:#4d8fe8;--bd:#2a3b57}}
+:root[data-theme="dark"]{--bg:#0d1726;--card:#16233a;--tx:#e8eef8;--mu:#9fb0c8;--pri:#4d8fe8;--bd:#2a3b57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{text-align:center;padding:18px 16px 6px}
+h1{font-size:clamp(18px,4.5vw,26px);margin:0;color:var(--pri)}
+h1 b{color:var(--acc)}
+header p{margin:4px 0 0;color:var(--mu);font-size:14px}
+main{max-width:980px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px}
+#stage{width:100%;aspect-ratio:1/1;display:block;border-radius:10px;touch-action:none;background:#fff;cursor:grab;max-width:640px;margin:0 auto}
+.hint{font-size:13px;color:var(--mu);text-align:center;margin:8px 0 0}
+label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label.l:first-child{margin-top:0}
+input[type=range]{width:100%;accent-color:var(--pri);height:28px}
+input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}
+button.a{background:var(--acc);border-color:var(--acc);color:#1b1200}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sm{font-size:13px;min-height:38px}
+#modal{position:fixed;inset:0;background:rgba(5,12,25,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:9;text-align:center;color:#fff}
+#modal.on{display:flex}
+#modal img{max-width:min(92vw,520px);max-height:62vh;border-radius:8px}
+#modal .row{max-width:420px;width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>10 NĂM <b>BẢO VIỆT NHÂN THỌ</b></h1>
+  <p>Ghép ảnh của bạn vào khung kỷ niệm và tải về</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="stage" width="1080" height="1080"></canvas>
+    <p class="hint">Kéo để di chuyển • Chụm 2 ngón / lăn chuột để phóng to, thu nhỏ</p>
+  </section>
+  <section class="card">
+    <label class="l">1. Chọn ảnh</label>
+    <div class="row"><button class="p" id="pick">📷 Tải ảnh lên</button></div>
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <label class="l">2. Phóng to / thu nhỏ</label>
+    <div class="row" style="flex-wrap:nowrap;align-items:center">
+      <button class="sm" id="zo" style="flex:0 0 44px">−</button>
+      <input type="range" id="zoom" min="1" max="5" step="0.01" value="1">
+      <button class="sm" id="zi" style="flex:0 0 44px">+</button>
+    </div>
+
+    <label class="l">3. Xoay & căn chỉnh</label>
+    <div class="row">
+      <button class="sm" id="rl">⟲ Xoay trái</button>
+      <button class="sm" id="rr">⟳ Xoay phải</button>
+      <button class="sm" id="fl">⇋ Lật ngang</button>
+      <button class="sm" id="rs">Đặt lại</button>
+    </div>
+
+    <label class="l" for="name">4. Họ tên (không bắt buộc)</label>
+    <input type="text" id="name" maxlength="40" placeholder="Ví dụ: Nguyễn Văn A">
+
+    <label class="l">Khung</label>
+    <div class="row">
+      <button class="sm" id="cf">Dùng khung PNG riêng</button>
+      <button class="sm" id="df">Khung mặc định</button>
+    </div>
+    <input type="file" id="ffile" accept="image/png" hidden>
+
+    <div class="row" style="margin-top:18px">
+      <button class="a" id="dl" disabled>⬇ Tải ảnh về</button>
+    </div>
+  </section>
+</main>
+
+<div id="modal">
+  <div>Ảnh đã sẵn sàng! Nếu chưa tự tải về, hãy <b>nhấn giữ ảnh</b> (điện thoại) hoặc <b>chuột phải</b> (máy tính) để lưu.</div>
+  <img id="out" alt="Ảnh đã ghép">
+  <div class="row"><a class="btn a" id="dla" download="anh-10-nam-bao-viet-nhan-tho.png" style="text-decoration:none">⬇ Tải xuống</a><button id="close">Đóng</button></div>
+</div>
+
+<script>
+const S=1080, cv=document.getElementById('stage'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let img=null, frameImg=null, st={x:0,y:0,z:1,r:0,f:1};
+const B=48, BOT=190;
+const hole=()=>frameImg?{x:0,y:0,w:S,h:S}:{x:B,y:B,w:S-2*B,h:S-B-BOT};
+
+function drawFrame(){
+  if(frameImg){ctx.drawImage(frameImg,0,0,S,S);return;}
+  const h=hole(), r=26;
+  const g=ctx.createLinearGradient(0,0,S,S);
+  g.addColorStop(0,'#0b4da2');g.addColorStop(1,'#062a63');
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,S,S);
+  ctx.roundRect(h.x,h.y,h.w,h.h,r);
+  ctx.fillStyle=g;ctx.fill('evenodd');
+  ctx.restore();
+  ctx.lineWidth=8;ctx.strokeStyle='#f7941d';
+  ctx.beginPath();ctx.roundRect(h.x,h.y,h.w,h.h,r);ctx.stroke();
+  // corner dots
+  ctx.fillStyle='#f7941d';
+  [[24,24],[S-24,24]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();});
+  // banner
+  const by=h.y+h.h;
+  ctx.fillStyle='#f7941d';ctx.font='900 128px system-ui,Arial,sans-serif';
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  ctx.fillText('10',70,by+128);
+  ctx.fillStyle='#fff';ctx.font='800 46px system-ui,Arial,sans-serif';
+  ctx.fillText('NĂM',250,by+78);
+  ctx.font='800 40px system-ui,Arial,sans-serif';
+  ctx.fillText('BẢO VIỆT NHÂN THỌ',250,by+128);
+  const n=$('name').value.trim();
+  ctx.font='600 30px system-ui,Arial,sans-serif';ctx.fillStyle='#cfe0fa';
+  if(n){ctx.textAlign='right';ctx.fillText(n,S-60,by+60);ctx.textAlign='left';}
+  ctx.fillStyle='#f7941d';ctx.fillRect(250,by+142,150,6);
+}
+
+function render(exp){
+  ctx.clearRect(0,0,S,S);
+  ctx.fillStyle='#e9f0fa';ctx.fillRect(0,0,S,S);
+  const h=hole();
+  if(img){
+    const base=Math.max(h.w/dim().w,h.h/dim().h);
+    ctx.save();
+    ctx.beginPath();ctx.rect(0,0,S,S);ctx.clip();
+    ctx.translate(h.x+h.w/2+st.x,h.y+h.h/2+st.y);
+    ctx.rotate(st.r*Math.PI/2);
+    ctx.scale(base*st.z*st.f,base*st.z);
+    ctx.drawImage(img,-img.width/2,-img.height/2);
+    ctx.restore();
+  }else if(!exp){
+    ctx.fillStyle='#0b4da2';ctx.textAlign='center';ctx.font='600 40px system-ui,Arial,sans-serif';
+    ctx.fillText('Nhấn để chọn ảnh',h.x+h.w/2,h.y+h.h/2);
+  }
+  drawFrame();
+}
+// kích thước ảnh sau khi xoay
+function dim(){return st.r%2?{w:img.height,h:img.width}:{w:img.width,h:img.height};}
+
+function load(file,cb){
+  if(!file)return;
+  const u=URL.createObjectURL(file), i=new Image();
+  i.onload=()=>{cb(i);};
+  i.src=u;
+}
+$('pick').onclick=()=>$('file').click();
+cv.addEventListener('click',()=>{if(!img&&!moved)$('file').click();});
+$('file').onchange=e=>load(e.target.files[0],i=>{img=i;st={x:0,y:0,z:1,r:0,f:1};$('zoom').value=1;$('dl').disabled=false;render();e.target.value='';});
+$('cf').onclick=()=>$('ffile').click();
+$('ffile').onchange=e=>load(e.target.files[0],i=>{frameImg=i;render();e.target.value='';});
+$('df').onclick=()=>{frameImg=null;render();};
+$('name').oninput=()=>render();
+
+function setZ(z){st.z=Math.min(5,Math.max(1,z));$('zoom').value=st.z;render();}
+$('zoom').oninput=e=>setZ(+e.target.value);
+$('zi').onclick=()=>setZ(st.z+.15);
+$('zo').onclick=()=>setZ(st.z-.15);
+$('rl').onclick=()=>{if(img){st.r=(st.r+3)%4;render();}};
+$('rr').onclick=()=>{if(img){st.r=(st.r+1)%4;render();}};
+$('fl').onclick=()=>{if(img){st.f*=-1;render();}};
+$('rs').onclick=()=>{st.x=st.y=0;st.r=0;st.f=1;setZ(1);};
+
+// kéo + chụm
+const ptrs=new Map(); let lastD=0, moved=false;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;lastD=0;cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)||!img)return;
+  const p=ptrs.get(e.pointerId), k=S/cv.getBoundingClientRect().width;
+  if(ptrs.size===1){
+    st.x+=(e.clientX-p.x)*k;st.y+=(e.clientY-p.y)*k;
+    if(Math.abs(e.clientX-p.x)+Math.abs(e.clientY-p.y)>1)moved=true;
+    p.x=e.clientX;p.y=e.clientY;
+  }else{
+    p.x=e.clientX;p.y=e.clientY;
+    const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(lastD)st.z=Math.min(5,Math.max(1,st.z*d/lastD));
+    lastD=d;moved=true;$('zoom').value=st.z;
+  }
+  render();
+});
+const up=e=>{ptrs.delete(e.pointerId);lastD=0;cv.style.cursor='grab';setTimeout(()=>moved=false,50);};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();setZ(st.z*(e.deltaY<0?1.08:.92));},{passive:false});
+
+// tải về
+$('dl').onclick=()=>{
+  render(true);
+  cv.toBlob(b=>{
+    const url=URL.createObjectURL(b);
+    $('out').src=url;$('dla').href=url;
+    $('modal').classList.add('on');
+    try{const a=document.createElement('a');a.href=url;a.download='anh-10-nam-bao-viet-nhan-tho.png';document.body.appendChild(a);a.click();a.remove();}catch(e){}
+    render();
+  },'image/png');
+};
+$('close').onclick=()=>$('modal').classList.remove('on');
+render();
+</script>
+</body>
+</html>
