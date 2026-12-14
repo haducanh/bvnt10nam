@@ -22,12 +22,35 @@ body{
   padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
 }
 .wrap{max-width:520px;margin:0 auto}
+.head{grid-area:head}
+.stage{grid-area:stage}
+.side{grid-area:side}
+@media (min-width:860px){
+  body{padding-top:24px;padding-bottom:24px;display:flex;align-items:center}
+  .wrap{
+    max-width:980px;width:100%;
+    display:grid;
+    grid-template-columns:min(calc(100vh - 56px),620px) 340px;
+    grid-template-areas:"stage head" "stage side";
+    grid-template-rows:auto 1fr;
+    column-gap:36px;justify-content:center;align-items:start;
+  }
+  .head{align-self:end}
+  h1{text-align:left;font-size:24px;margin:0 0 6px}
+  .sub{text-align:left;margin-bottom:16px}
+  .stage{width:100%}
+  .cta{margin-top:14px}
+  .foot{text-align:left}
+}
+@media (min-width:860px) and (max-height:640px){
+  body{display:block}
+}
 h1{font-size:clamp(20px,5.4vw,26px);line-height:1.25;margin:8px 0 6px;font-weight:700;text-align:center}
 .sub{margin:0 0 18px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
 .stage{position:relative;width:100%;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 18px 50px rgba(0,10,60,.5);}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 canvas.drag{cursor:grabbing}
-.empty{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:58%;text-align:center;color:var(--blue);pointer-events:none}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:12%;text-align:center;color:var(--blue);cursor:pointer;z-index:2}
 .empty svg{width:46px;height:46px}
 .empty b{display:block;font-size:clamp(15px,4.2vw,18px);margin-top:6px}
 .empty span{display:block;font-size:13px;color:#4a63a8;margin-top:2px}
@@ -52,13 +75,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .btn svg{width:18px;height:18px;flex:none}
 .cta{margin-top:16px}
 .foot{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
-input[type=file]{display:none}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
 
 .modal{position:fixed;inset:0;z-index:20;background:rgba(0,12,60,.92);display:none;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
 .modal.open{display:block}
 .sheet{max-width:480px;margin:0 auto}
 .sheet h2{font-size:19px;margin:6px 0 12px;text-align:center}
-.result{display:block;width:100%;height:auto;border-radius:18px;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.result{display:block;width:auto;height:auto;max-width:100%;max-height:62vh;margin:0 auto;border-radius:18px;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .notice{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:rgba(240,194,75,.16);border:1px solid rgba(240,194,75,.55);font-size:14px;line-height:1.55}
 .notice b{color:var(--gold)}
 .notice.plain{background:var(--panel);border-color:var(--line);color:var(--muted)}
@@ -72,19 +95,22 @@ input[type=file]{display:none}
 </head>
 <body>
 <div class="wrap">
+  <div class="head">
   <h1>Ghép ảnh vào khung<br>10 năm Bảo Việt Nhân Thọ</h1>
   <p class="sub">Chọn ảnh, kéo và phóng to cho vừa khung, rồi tải về.</p>
+  </div>
 
   <div class="stage" id="stage">
     <canvas id="cv" width="1024" height="1024" aria-label="Xem trước ảnh ghép khung"></canvas>
-    <div class="empty" id="empty">
+    <label class="empty" id="empty" for="file">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.4"/><path d="M8.5 5l1-1.6h5l1 1.6"/></svg>
       <b>Chạm để chọn ảnh</b>
       <span>Ảnh chân dung rõ mặt sẽ đẹp nhất</span>
-    </div>
+    </label>
     <div class="hint" id="hint">Kéo để di chuyển · hai ngón để phóng to</div>
   </div>
 
+  <div class="side">
   <div class="panel">
     <div class="row zoomrow">
       <button class="icon-btn" id="zout" aria-label="Thu nhỏ" disabled>−</button>
@@ -96,14 +122,16 @@ input[type=file]{display:none}
       <button class="btn" id="rotr" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Xoay phải</button>
     </div>
     <div class="row">
-      <button class="btn" id="change">Chọn ảnh khác</button>
+      <label class="btn" id="change" for="file" role="button" tabindex="0">Chọn ảnh khác</label>
       <button class="btn" id="reset" disabled>Đặt lại</button>
     </div>
   </div>
 
   <div class="cta"><button class="btn primary" id="make" style="width:100%" disabled>Tạo ảnh để tải về</button></div>
+  <p class="foot" id="zaloTip" hidden>Nếu Zalo không mở được thư viện ảnh: bấm <b>⋯</b> → <b>Mở bằng trình duyệt</b>.</p>
   <p class="foot">Ảnh được xử lý ngay trên máy của bạn, không tải lên máy chủ.</p>
-  <input type="file" id="file" accept="image/*">
+  </div>
+  <input type="file" id="file" class="sr" accept="image/*">
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
@@ -165,7 +193,7 @@ function draw(){
 
 function setEnabled(on){
   ["zoom","zin","zout","rotl","rotr","reset","make"].forEach(function(id){$(id).disabled=!on});
-  $("empty").style.display=on?"none":"";
+  $("empty").style.display=on?"none":"flex";
 }
 
 function loadFile(f){
@@ -208,7 +236,7 @@ function snap(){
   return {n:2,x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(dx,dy)};
 }
 cv.addEventListener("pointerdown",function(e){
-  if(!photo){$("file").click();return}
+  if(!photo) return;
   cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   last=snap();cv.classList.add("drag");
@@ -240,7 +268,7 @@ cv.addEventListener("contextmenu",function(e){e.preventDefault()});
 
 /* ---- Nút điều khiển ---- */
 $("file").addEventListener("change",function(e){loadFile(e.target.files[0]);e.target.value=""});
-$("change").addEventListener("click",function(){$("file").click()});
+
 $("zoom").addEventListener("input",function(e){setZoom(parseFloat(e.target.value))});
 $("zin").addEventListener("click",function(){setZoom(st.z*1.12)});
 $("zout").addEventListener("click",function(){setZoom(st.z/1.12)});
@@ -321,6 +349,7 @@ $("copylink").addEventListener("click",function(){
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")$("modal").classList.remove("open")});
 
+if(isZalo) $("zaloTip").hidden=false;
 setEnabled(false);
 draw();
 })();
